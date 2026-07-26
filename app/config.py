@@ -10,6 +10,13 @@ class Config:
     JSON_SORT_KEYS = False
 
 
+class TestingConfig(Config):
+    """Testing configuration."""
+    TESTING = True
+    DEBUG = True
+    SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+
+
 class DevelopmentConfig(Config):
     """Development configuration."""
     DEBUG = True
@@ -28,6 +35,7 @@ class ProductionConfig(Config):
 
 
 config_by_name = {
+    "testing": TestingConfig,
     "development": DevelopmentConfig,
     "production": ProductionConfig,
     "default": DevelopmentConfig,
