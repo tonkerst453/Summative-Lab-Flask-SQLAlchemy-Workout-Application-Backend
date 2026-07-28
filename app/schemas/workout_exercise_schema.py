@@ -23,7 +23,6 @@ class WorkoutExerciseSchema(Schema):
         validate=[validate.Range(min=1, error="Duration must be greater than 0.")],
     )
     exercise_order = fields.Integer(
-        data_key="order",
         load_default=0,
         validate=[validate.Range(min=0, error="Order must be a non-negative integer.")],
     )
@@ -45,12 +44,15 @@ class WorkoutExerciseSchema(Schema):
         if not data.get("sets") and not data.get("reps") and not data.get("duration"):
             raise ValidationError(
                 "At least one of 'sets', 'reps', or 'duration' must be provided.",
-                field_name=["sets", "reps", "duration"],
+                field_name="_schema",
             )
 
     @pre_load
     def strip_whitespace_and_clean(self, data, **kwargs):
         """Clean data before validation."""
+        # Handle 'order' key mapping to exercise_order
+        if "order" in data and "exercise_order" not in data:
+            data["exercise_order"] = data.pop("order")
         # Convert empty strings to None for nullable integer fields
         for field_name in ["sets", "reps", "duration"]:
             if field_name in data and data[field_name] == "":
@@ -80,7 +82,6 @@ class WorkoutExerciseCreateSchema(Schema):
         validate=[validate.Range(min=1, error="Duration must be greater than 0.")],
     )
     exercise_order = fields.Integer(
-        data_key="order",
         load_default=0,
         validate=[validate.Range(min=0, error="Order must be a non-negative integer.")],
     )
@@ -91,12 +92,15 @@ class WorkoutExerciseCreateSchema(Schema):
         if not data.get("sets") and not data.get("reps") and not data.get("duration"):
             raise ValidationError(
                 "At least one of 'sets', 'reps', or 'duration' must be provided.",
-                field_name=["sets", "reps", "duration"],
+                field_name="_schema",
             )
 
     @pre_load
     def clean_data(self, data, **kwargs):
         """Clean data before validation."""
+        # Handle 'order' key mapping to exercise_order
+        if "order" in data and "exercise_order" not in data:
+            data["exercise_order"] = data.pop("order")
         for field_name in ["sets", "reps", "duration"]:
             if field_name in data and data[field_name] == "":
                 data[field_name] = None
@@ -119,20 +123,22 @@ class WorkoutExerciseUpdateSchema(Schema):
         validate=[validate.Range(min=1, error="Duration must be greater than 0.")],
     )
     exercise_order = fields.Integer(
-        data_key="order",
         validate=[validate.Range(min=0, error="Order must be a non-negative integer.")],
     )
 
     @pre_load
     def clean_data(self, data, **kwargs):
         """Clean data before validation."""
+        # Handle 'order' key mapping to exercise_order
+        if "order" in data and "exercise_order" not in data:
+            data["exercise_order"] = data.pop("order")
         for field_name in ["sets", "reps", "duration"]:
             if field_name in data and data[field_name] == "":
                 data[field_name] = None
         return data
 
 
-# Lazy imports to resolve circular dependencies
+# Lazy imports
 def _get_workout_nested_schema():
     from app.schemas.workout_schema import WorkoutSchema
     return WorkoutSchema

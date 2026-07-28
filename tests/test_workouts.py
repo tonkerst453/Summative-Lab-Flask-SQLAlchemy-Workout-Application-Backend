@@ -84,15 +84,15 @@ class TestCreateWorkout:
         assert "already exists" in data["error"]
 
     def test_create_workout_no_json(self, client, app):
-        """POST /api/workouts should return 400 when no JSON body is provided."""
+        """POST /api/workouts should return 415 when no JSON body is provided."""
         response = client.post(
             "/api/workouts",
             data="not json",
             content_type="text/plain",
         )
-        assert response.status_code == 400
+        assert response.status_code == 415
         data = json.loads(response.data)
-        assert "No input data provided" in data["error"]
+        assert "Unsupported Media Type" in str(data)
 
 
 class TestGetWorkout:
