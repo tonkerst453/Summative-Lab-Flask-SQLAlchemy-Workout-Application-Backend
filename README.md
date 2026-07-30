@@ -1,161 +1,143 @@
 # Workout Tracker API
 
-A Flask-based RESTful API for tracking workouts and exercises. Built with Flask, SQLAlchemy, and Marshmallow, this application enables personal trainers to create workouts, define reusable exercises, and associate exercises with workouts including sets, reps, and duration metrics.
+A Flask-based RESTful API for tracking workouts and exercises. Built with **Flask**, **SQLAlchemy**, and **Marshmallow** — featuring CRUD operations, many-to-many relationships, and multi-layer validation (table constraints, model validations, schema validations).
 
-## Description
+---
 
-This backend API provides a complete workout management system with:
+## Features
+- **Workouts CRUD** — Create, retrieve, delete workout sessions (date, duration, notes)
+- **Exercises CRUD** — Create, retrieve, delete reusable exercises (name, category, equipment)
+- **Workout-Exercise Associations** — Add exercises to workouts with sets, reps, or duration
+- **Validation Layers**: 6 table constraints, 5 model validations, 7 schema validations
+- **Serialization** — Marshmallow schemas for consistent JSON
+- **Seed Data** — Pre-populated starter data for all models
 
-- **Workouts**: Create, view, and delete workout sessions
-- **Exercises**: Create, view, and delete reusable exercises (can be shared across multiple workouts)
-- **Workout-Exercises**: Add exercises to workouts with configurable sets, reps, or duration
+## Technologies
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| Flask | 3.1.3 | Web framework |
+| Flask-SQLAlchemy | 3.1.1 | ORM |
+| Flask-Migrate | 4.1.0 | Migrations |
+| Marshmallow | 4.3.0 | Serialization & validation |
+| SQLite | — | Database |
 
-The application features multiple layers of validation:
-- **Database Constraints**: Unique exercise names, positive numeric checks on sets/reps/duration
-- **Model Validations**: Name presence checks, metric requirements
-- **Schema Validations**: Length constraints, range validations, custom validators
-
-## Installation Instructions
-
-### Prerequisites
-- Python 3.8.13+
-- Pipenv
-
-### Setup
+## Installation
 
 ```bash
-# 1. Clone the repository
 git clone <repository-url>
 cd Summative_lab2
-
-# 2. Install dependencies using Pipenv
 pipenv install
-
-# 3. Activate the virtual environment
 pipenv shell
-
-# 4. Initialize the database and run migrations
 export FLASK_APP=server.py
 flask db init
 flask db migrate -m "Initial migration"
 flask db upgrade
-
-# 5. Seed the database with example data
-python seed.py
+python seed.py        # Optional: seed example data
 ```
 
-## Run Instructions
+## Run
 
 ```bash
-# Ensure the virtual environment is active
 pipenv shell
-
-# Start the Flask development server
 flask run
-
-# Or run directly
-python server.py
+# Or: python server.py (port 5555)
 ```
-
-The server will start at `http://localhost:5000` (or port 5555 if using `python server.py`).
 
 ## API Endpoints
 
 ### Workouts
-
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/workouts` | Retrieve all workouts |
-| `GET` | `/workouts/<id>` | Retrieve a single workout by ID (includes exercises) |
-| `POST` | `/workouts` | Create a new workout |
-| `DELETE` | `/workouts/<id>` | Delete a workout by ID |
+| `GET` | `/workouts/<id>` | Retrieve workout by ID (includes exercises) |
+| `POST` | `/workouts` | Create workout |
+| `DELETE` | `/workouts/<id>` | Delete workout |
 
-**POST /workouts** request body:
-```json
-{
-  "date": "2026-07-27",
-  "duration_minutes": 60,
-  "notes": "A comprehensive full body workout"
-}
-```
+**POST /workouts** body: `{"date": "2026-07-27", "duration_minutes": 60, "notes": "Full body workout"}`
 
 ### Exercises
-
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/exercises` | Retrieve all exercises |
-| `GET` | `/exercises/<id>` | Retrieve a single exercise by ID |
-| `POST` | `/exercises` | Create a new exercise |
-| `DELETE` | `/exercises/<id>` | Delete an exercise by ID |
+| `GET` | `/exercises/<id>` | Retrieve exercise by ID |
+| `POST` | `/exercises` | Create exercise |
+| `DELETE` | `/exercises/<id>` | Delete exercise |
 
-**POST /exercises** request body:
-```json
-{
-  "name": "Push Up",
-  "category": "Strength",
-  "equipment_needed": false
-}
-```
+**POST /exercises** body: `{"name": "Push Up", "category": "Strength", "equipment_needed": false}`
 
-### Workout-Exercises (Add Exercise to Workout)
-
+### Workout-Exercises
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `POST` | `/workouts/<workout_id>/exercises/<exercise_id>/workout_exercises` | Add an existing exercise to a workout with metrics |
+| `POST` | `/workouts/<id>/exercises/<eid>/workout_exercises` | Add exercise to workout |
+| `POST` | `/workouts/<id>/exercises` | Add exercise (alternative) |
 
-**POST /workouts/<workout_id>/exercises/<exercise_id>/workout_exercises** request body:
-```json
-{
-  "sets": 3,
-  "reps": 15,
-  "duration_seconds": 120
-}
-```
+Body: `{"sets": 3, "reps": 15, "duration_seconds": 120}` (at least one metric required)
 
-At least one metric (`sets`, `reps`, or `duration_seconds`) must be provided.
+## Data Models
+
+**Workout**: `id` (PK), `date` (NOT NULL), `duration_minutes` (optional, > 0), `notes`, `created_at`, `updated_at`
+- Relationship: one-to-many with WorkoutExercise (cascade delete)
+
+**Exercise**: `id` (PK), `name` (UNIQUE, NOT NULL, 1-100 chars), `category`, `equipment_needed` (NOT NULL), `created_at`, `updated_at`
+- Relationship: one-to-many with WorkoutExercise (cascade delete)
+
+**WorkoutExercise**: `id` (PK), `workout_id` (FK), `exercise_id` (FK), `sets` (optional, > 0), `reps` (optional, > 0), `duration_seconds` (optional, > 0), `created_at`
+- Relationships: many-to-one with Workout and Exercise
 
 ## Validations
 
-### Table Constraints
-- `UNIQUE(name)` on `Exercise` prevents duplicate exercise names
-- `CHECK(duration_minutes > 0)` on `Workout` ensures positive workout duration
-- `CHECK(sets > 0)` ensures sets are positive
-- `CHECK(reps > 0)` ensures reps are positive
-- `CHECK(duration_seconds > 0)` ensures exercise duration is positive
+### Table Constraints (6)
+1. `UNIQUE(name)` on Exercise — prevents duplicate names
+2. `CHECK(duration_minutes > 0)` on Workout
+3. `CHECK(sets > 0)` on WorkoutExercise
+4. `CHECK(reps > 0)` on WorkoutExercise
+5. `CHECK(duration_seconds > 0)` on WorkoutExercise
+6. `CHECK(LENGTH(name) > 0)` on Exercise
 
-### Model Validations
-- `Workout.date` must be present
-- `Workout.duration_minutes` must be positive when provided
-- `Exercise.name` must not be empty
-- `WorkoutExercise` must include at least one metric (`sets`, `reps`, or `duration_seconds`)
+### Model Validations (5)
+1. Workout `date` must be present
+2. Workout `duration_minutes` must be positive if provided
+3. Exercise `name` must not be empty
+4. Exercise `name` must be ≤ 100 characters
+5. WorkoutExercise needs at least one metric (sets/reps/duration_seconds)
 
-### Schema Validations
-- Exercise name must be 1-100 characters and not blank
-- Workout duration must be positive when provided
-- `equipment_needed` is required for exercises
-- WorkoutExercise requires at least one of `sets`, `reps`, or `duration_seconds`
+### Schema Validations (7)
+1. Exercise name: 1-100 chars, not blank
+2. Exercise `equipment_needed`: required
+3. Workout `duration_minutes`: positive if provided
+4. WorkoutExercise `sets`: positive if provided
+5. WorkoutExercise `reps`: positive if provided
+6. WorkoutExercise `duration_seconds`: positive if provided
+7. At least one metric required (custom `@pre_load` validator)
 
 ## Project Structure
-
 ```
+Summative_lab2/
 ├── app/
-│   ├── __init__.py      # Flask app initialization
-│   ├── models.py         # SQLAlchemy models (Workout, Exercise, WorkoutExercise)
-│   └── scheema.py        # Marshmallow schemas for serialization/validation
-├── server.py             # Flask routes and application entry point
-├── seed.py               # Database seed script with example data
-├── Pipfile               # Python dependencies
-├── Pipfile.lock          # Locked dependency versions
-├── requirements.txt      # Alternative dependency listing
-├── README.md             # This file
-└── .gitignore            # Git ignore rules
+│   ├── __init__.py      # Flask app init & config
+│   ├── models.py         # SQLAlchemy models
+│   └── scheema.py        # Marshmallow schemas
+├── tests/
+│   └── test_app.py       # Unit tests
+├── server.py             # Routes & entry point
+├── seed.py               # Seed script
+├── Pipfile / Pipfile.lock / requirements.txt
+└── README.md
 ```
 
-## Technologies Used
+## Error Handling
+| Code | Meaning |
+|------|---------|
+| 200 | Success |
+| 201 | Created |
+| 400 | Validation error |
+| 404 | Not found |
+| 405 | Method not allowed |
+| 409 | Conflict (duplicate) |
 
-- **Flask 3.1.3** - Web framework
-- **Flask-SQLAlchemy 3.1.1** - Database ORM
-- **Flask-Migrate 4.1.0** - Database migrations
-- **Marshmallow 4.3.0** - Object serialization/deserialization
-- **SQLite** - Development database
-
+## Testing
+```bash
+pipenv shell
+python -m unittest discover tests
+```
+Tests cover: CRUD operations, adding exercises to workouts, 404 handling, validation.
